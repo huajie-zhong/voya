@@ -95,7 +95,11 @@ On its own, Voya contacts two places at most: [Open-Meteo](https://open-meteo.co
 
 ## If the picture stands still
 
-The scene stops moving when "Animate the scene" is off, when your system asks for reduced motion, or when the computer was drawing it too slowly (the settings say so). A slow computer is first given half as many frames, about 30 a second instead of 60, and only stops if that is still too much. Everything else keeps working.
+After a minute without the mouse or the keyboard, the scene comes to rest, so a tab left open costs next to nothing. Move the mouse over it and it goes on.
+
+It also stops when "Animate the scene" is off, when your system asks for reduced motion, or when the computer was drawing it too slowly (the settings say so). Everything else keeps working.
+
+It is drawn about 30 times a second. The settings can make that 60, which is smoother and takes about twice the work; a computer that can't keep up 60 goes back to 30.
 
 ## Building on it
 

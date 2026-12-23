@@ -21,7 +21,7 @@
     Calendar.connect(Settings.current.ical);
     Search.showShortcuts();
     showHeader();
-    Scene.setMotion(!!Settings.current.motion);
+    Scene.setPace(Settings.current.motion ? Settings.current.fps : 0);
   }
   Settings.onSave = (newCalendar) => {
     useSettings();

@@ -93,6 +93,11 @@
       <small>In Google Calendar on the web: Settings, pick your calendar, then copy "Secret address in iCal format". It stays on this computer. Add more than one by separating them with commas.</small>
     </label>
     <label class="check"><input type="checkbox" id="setMotion"> Animate the scene</label>
+    <fieldset class="paces" id="setFps">
+      <legend>Frames a second</legend>
+      <label class="check"><input type="radio" name="fps" value="30"> 30, lighter on the computer</label>
+      <label class="check"><input type="radio" name="fps" value="60"> 60, smoother</label>
+    </fieldset>
     <small class="credit" id="slowNote" hidden>The scene is standing still because this computer was drawing it too slowly.</small>
     <small class="credit">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a>, which receives your location rounded to about 10 km.</small>
     <div class="panel-foot"><button class="ghost" type="button" data-close>Cancel</button><button class="primary" type="button" id="saveSettings">Save</button></div>

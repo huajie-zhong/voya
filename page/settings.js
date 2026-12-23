@@ -1,10 +1,11 @@
-// The name, the shortcuts, the calendar addresses and whether the scene moves: what is saved, and the panel that edits it.
+// The name, the shortcuts, the calendar addresses and how the scene moves: what is saved, and the panel that edits it.
 (function () {
   "use strict";
   const { $, el, button, toast, closePanels } = Page;
   const DEFAULTS = {
     name: "",
     motion: true,
+    fps: 30,
     ical: "",
     shortcuts: [
       { name: "Gmail", url: "https://mail.google.com" },
@@ -28,6 +29,8 @@
     $("setName").value = draft.name || "";
     $("setIcal").value = draft.ical || "";
     $("setMotion").checked = !!draft.motion;
+    for (const r of $("setFps").querySelectorAll("input")) r.checked = +r.value === draft.fps;
+    showFps();
     $("slowNote").hidden = !Scene.tooSlow;
     renderRows();
     $("settings").hidden = false;
@@ -113,6 +116,10 @@
     return row;
   }
 
+  const showFps = () => {
+    $("setFps").disabled = !$("setMotion").checked;
+  };
+  $("setMotion").addEventListener("change", showFps);
   $("openSettings").addEventListener("click", () => open(false));
   $("addRow").addEventListener("click", () => {
     draft.shortcuts.push({ name: "", url: "" });
@@ -123,6 +130,7 @@
     draft.name = $("setName").value.trim();
     draft.ical = $("setIcal").value.trim();
     draft.motion = $("setMotion").checked;
+    draft.fps = +$("setFps").querySelector("input:checked").value;
     draft.shortcuts = draft.shortcuts
       .map((s) => ({ name: (s.name || "").trim(), url: Sites.clean(s.url) }))
       .filter((s) => s.url)

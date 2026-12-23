@@ -1,10 +1,10 @@
-// Draws the window: sky, the place, balloons, the camp and visitors, about 60 times a second.
+// Draws the window: sky, the place, balloons, the camp and visitors, about 30 or 60 times a second.
 // Coordinates are units: the window is 900 high and x = 0 is its middle. On narrow windows the
 // place slides by view.ox so the van and the cat stay in view; the sky does not.
 // A place is a set of painted layers, repainted only when the light changes, and the few things in it that move.
 (function () {
   "use strict";
-  const { clamp, forget } = Paper;
+  const { clamp, smooth, forget } = Paper;
   const { P } = Palette;
   const $ = (id) => document.getElementById(id),
     U = 900,
@@ -173,31 +173,60 @@
     actors = actors.filter((a) => !a.done);
   }
 
-  // Draws on every nth refresh of the screen, so all steps are equally long: about 60 a second, or 30 on a computer
-  // that can't keep that up. One that can't keep up 30 for about five seconds gets a still picture instead of a busy
-  // processor. A hiccup while the tab opens doesn't count.
+  // Draws on every nth refresh of the screen, so all steps are equally long: about 60 or 30 a second, as set. A computer
+  // that can't keep up 60 gets 30, and one that can't keep up 30 for about five seconds gets a still picture instead of
+  // a busy processor. A hiccup while the tab opens doesn't count.
   const PACES = [
-    { every: 1000 / 60, patience: 2000 },
-    { every: 1000 / 30, patience: 5000 },
+    { fps: 60, patience: 2000 },
+    { fps: 30, patience: 5000 },
   ];
+  // Seconds without a mouse or a key before the scene comes to rest, and how long it takes to stop and to start again.
+  const REST = { after: 60, stop: 2, start: 0.6 };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let wanted = true,
+  let fps = 30,
     tooSlow = false,
     raf = 0,
+    nap = 0,
     last = 0,
     behind = 0,
-    pace = 0,
+    pace = 1,
     seen = 0,
-    vsync = 1000 / 60;
-  const still = () => !wanted || calm.matches || tooSlow;
-  function frame(at) {
+    vsync = 1000 / 60,
+    timed = 0,
+    napped = false,
+    touched = 0,
+    speed = 1,
+    resting = false;
+  const off = () => !fps || calm.matches || tooSlow;
+  const still = () => off() || resting;
+  function halt() {
+    cancelAnimationFrame(raf);
+    clearTimeout(nap);
+  }
+  const ask = () => {
     raf = requestAnimationFrame(frame);
-    const tick = Math.min(at - seen, 50);
-    vsync += (tick - vsync) * (tick < vsync ? 0.2 : 0.01);
+  };
+  // Chrome does a good part of a frame's work for every refresh it is asked to call back on, drawn or not. So the ones
+  // that won't be drawn are slept through, once ten in a row have shown how far apart they are. After a nap, the time
+  // since the last call says nothing about that. A single one isn't worth a nap: a timer that is a little late would
+  // cost a frame.
+  function next(at) {
+    const skip = Math.ceil(1000 / PACES[pace].fps / vsync - 0.6) - 1;
+    if (timed < 10 || skip < 2) return ask();
+    napped = true;
+    nap = setTimeout(ask, at + skip * vsync - performance.now());
+  }
+  function frame(at) {
+    if (!napped) {
+      vsync = clamp(at - seen, 4, vsync * 1.01);
+      timed++;
+    }
+    napped = false;
     seen = at;
-    const { every, patience } = PACES[pace],
+    const { fps: rate, patience } = PACES[pace],
+      every = 1000 / rate,
       gap = at - last;
-    if (gap < every - vsync * 0.6) return;
+    if (gap < every - vsync * 0.6) return ask();
     last = at;
     behind = gap > every * 1.4 ? behind + Math.min(gap, 250) : Math.max(0, behind - 2 * gap);
     if (behind > patience) {
@@ -209,8 +238,13 @@
         return;
       }
     }
+    const dt = Math.min(0.05, gap / 1000),
+      idle = at - touched > REST.after * 1000;
+    speed = clamp(speed + (idle ? -dt / REST.stop : dt / REST.start), 0, 1);
+    if (speed || queue.length) next(at);
+    else resting = true;
     if (queue.length) PAINT[queue.shift()]();
-    step(Math.min(0.05, gap / 1000));
+    step(dt * smooth(0, 1, speed));
     draw();
   }
   // A still picture shows the scene a few seconds in, so visitors are already there.
@@ -220,17 +254,27 @@
     draw();
   }
   function play() {
-    cancelAnimationFrame(raf);
-    raf = 0;
-    if (still()) {
+    halt();
+    resting = false;
+    if (off()) {
       paintAll();
       pose();
-    } else
-      raf = requestAnimationFrame((at) => {
-        last = at;
-        frame(at);
-      });
+      return;
+    }
+    timed = 0;
+    napped = false;
+    raf = requestAnimationFrame((at) => {
+      last = seen = at;
+      ask();
+    });
   }
+  function wake() {
+    touched = performance.now();
+    if (resting) play();
+  }
+  for (const sign of ["pointermove", "pointerdown", "wheel", "keydown", "focus"])
+    addEventListener(sign, wake, { passive: true, capture: true });
+  document.addEventListener("visibilitychange", wake);
 
   // Real buttons over the canvas, so balloons, cat and van work with a keyboard and a screen reader.
   let onPick = () => {};
@@ -338,11 +382,14 @@
       PAINT.clouds();
       refresh();
     },
-    setMotion(on) {
-      if (on !== wanted) {
-        wanted = on;
-        play();
-      }
+    // Frames a second: 60, 30, or 0 for a still picture.
+    setPace(to) {
+      if (to === fps) return;
+      fps = to;
+      tooSlow = false;
+      behind = 0;
+      pace = to === 60 ? 0 : 1;
+      play();
     },
     cast(factory) {
       if (factory) {
