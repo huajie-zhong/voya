@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Tab</title>
+<link rel="stylesheet" href="page/newtab.css">
+<script src="scene/paper.js"></script>
+<script src="data/sun.js"></script>
+<script src="places/lake.js"></script>
+<script src="places/sea.js"></script>
+<script src="places/hill.js"></script>
+<script src="places/station.js"></script>
+<script src="places/river.js"></script>
+<script src="places/roofs.js"></script>
+<script src="places/canyon.js"></script>
+<script src="places/fair.js"></script>
+<script src="places/pass.js"></script>
+<script src="places/falls.js"></script>
+<script src="places/harbour.js"></script>
+<script src="places/savanna.js"></script>
+<script src="places/ice.js"></script>
+<script src="scene/place.js"></script>
+<script src="scene/palette.js"></script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="hot" id="hot-sky"></div>
+<div class="hot" id="hot">
+  <button id="van" type="button" aria-label="Switch the van's lights"></button>
+  <button id="cat" type="button" aria-label="Pet the cat"></button>
+</div>
+
+<div class="tools">
+  <button class="pill" id="openDates" type="button" title="Your dates">
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 H19 Q21 5 21 7 V19 Q21 21 19 21 H5 Q3 21 3 19 V7 Q3 5 5 5 Z M3 10 H21 M8 2.5 V7 M16 2.5 V7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span id="nextUp"></span><b id="moreToday" hidden></b>
+  </button>
+  <button class="pill" id="openBook" type="button" title="Rare sightings you've found">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 l2.6 5.6 6 .7 -4.5 4.1 1.2 6 -5.3 -3 -5.3 3 1.2 -6 -4.5 -4.1 6 -.7 Z" fill="currentColor"/></svg>
+    <span id="bookCount">0/6</span>
+  </button>
+  <button class="pill gear" id="openSettings" type="button" aria-label="Settings" title="Settings">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<header class="when">
+  <div class="clock" id="clock"></div>
+  <div class="date" id="date"></div>
+  <h1 id="greeting"></h1>
+</header>
+
+<main class="dock">
+  <form class="search" id="search" role="search" autocomplete="off" action="https://www.google.com/search">
+    <div class="ideas" id="ideas" role="listbox" aria-label="Suggestions" hidden></div>
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M15 15 L20 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <input id="q" name="q" placeholder="Search the web or jump to a shortcut" aria-label="Search the web or jump to a shortcut" role="combobox" aria-controls="ideas" aria-expanded="false" aria-autocomplete="list" autocomplete="off" spellcheck="false" autofocus>
+  </form>
+  <nav class="shortcuts" id="shortcuts" aria-label="Shortcuts"></nav>
+</main>
+
+<div class="overlay" id="dates" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="datesTitle">
+    <div class="panel-head"><h2 id="datesTitle">Dates</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <form class="add" id="addDeadline"><input id="newDeadline" type="text" placeholder="Add a deadline: Jan 13 Reply to TA offer" aria-label="Add a deadline, starting with its date" maxlength="120"><button class="primary" type="submit">Add</button></form>
+    <div id="dateList"></div>
+    <p class="status" id="calStatus"></p>
+  </div>
+</div>
+
+<div class="overlay" id="book" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+    <div class="panel-head"><h2 id="bookTitle">Sightings</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <p class="muted">Rare things pass by now and then. Each one you spot is kept here.</p>
+    <div class="stickers" id="stickers"></div>
+  </div>
+</div>
+
+<div class="overlay" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="panel-head"><h2 id="setTitle">Settings</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <label class="field"><span>Your name</span><input id="setName" maxlength="30"></label>
+    <div class="field">
+      <span>Shortcuts</span>
+      <div class="sc-rows" id="scRows"></div>
+      <button class="ghost" type="button" id="addRow">+ Add a shortcut</button>
+    </div>
+    <label class="field">
+      <span>Google Calendar secret address in iCal format</span>
+      <input id="setIcal" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" autocomplete="off">
+      <small>In Google Calendar on the web: Settings, pick your calendar, then copy "Secret address in iCal format". It stays on this computer. Add more than one by separating them with commas.</small>
+    </label>
+    <label class="check"><input type="checkbox" id="setMotion"> Animate the scene</label>
+    <small class="credit" id="slowNote" hidden>The scene is standing still because this computer was drawing it too slowly.</small>
+    <small class="credit">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a>, which receives your location rounded to about 10 km.</small>
+    <div class="panel-foot"><button class="ghost" type="button" data-close>Cancel</button><button class="primary" type="button" id="saveSettings">Save</button></div>
+  </div>
+</div>
+<script src="data/ical.js"></script>
+<script src="data/agenda.js"></script>
+<script src="data/weather.js"></script>
+<script src="data/store.js"></script>
+<script src="data/calendar.js"></script>
+<script src="scene/props.js"></script>
+<script src="scene/sky.js"></script>
+<script src="scene/balloons.js"></script>
+<script src="scene/camp.js"></script>
+<script src="scene/scene.js"></script>
+<script src="scene/visitors.js"></script>
+<script src="scene/rares.js"></script>
+<script src="page/page.js"></script>
+<script src="page/sites.js"></script>
+<script src="page/settings.js"></script>
+<script src="page/search.js"></script>
+<script src="page/dates.js"></script>
+<script src="page/book.js"></script>
+<script src="page/start.js"></script>
+<script src="scene/surprises.js"></script>
+</body>
+</html>
