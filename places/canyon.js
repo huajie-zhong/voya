@@ -109,7 +109,8 @@
     function sign(g, x, y) {
       const c = (d, f) => cut(g, d, f, x, y); fall(g, x, y + 1, 12, 10); c("M-3.4 4 L-3 -58 L3 -60 L3.6 4 Z", css(P.wood)); c("M20 -54 L-20 -57 L-32 -47 L-20 -37 L20 -38 Z", css(mix(P.wood, P.light, 0.26))); c("M-16 -33 L18 -32 L26 -25 L18 -18 L-16 -20 Z", css(mix(P.wood, P.light, 0.12))); pen(g, "M-18 -48 H14 M-12 -43 H8 M-10 -27 H12", css(mix(P.wood, P.shadow, 0.5), 0.6), 2, x, y); if (P.snowy) c("M-24 -55 Q-4 -64 21 -55 L20 -52 L-20 -54 Z", css(P.cap));
     }
-    // Round pads that grow out of each other's edges, the lower ones in front.
+    // Round pads that grow out of each other's edges, the lower ones in front. It never moves, so it is a picture of its own: [left, top, width, height] around its root.
+    const PEAR = [-125, -262, 245, 236]; let pearPicture = null;
     function pear(g, x, y) {
       const pads = [[58, -190, 30, 38, 0.3, 1], [-34, -168, 30, 40, -0.42, 1], [14, -196, 26, 34, 0.05, 2], [92, -118, 42, 52, 0.42, 1], [-62, -96, 36, 45, -0.6, 2], [22, -118, 41, 54, 0.02, 0], [64, -44, 46, 54, 0.3, 0], [-22, -40, 46, 54, -0.22, 0]];
       for (const [a, b, w, h, turn, k] of pads) {
@@ -129,6 +130,8 @@
       const q = rng(97); strokes(g, v, q, 790, 860);
       for (let i = 0; i < 46; i++) { const x = Math.round(lerp(v.l, v.r, q())), y = Math.round(776 + q() * 124); cut(g, E(0, 0, 1.4 + q() * 1.8, 1 + q()), css(i % 3 ? P.rock : P.light, 0.55), x, y, 1, 0); }
       for (const [x, y, w] of [[452, 800, 13], [474, 803, 7]]) rock(g, x, y, w);
+      if (v.half < 640) { pearPicture = null; return; }
+      const k = g.getTransform().a, [l, t, w, h] = PEAR, c = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * k), height: Math.ceil(h * k) }), m = c.getContext("2d"); m.setTransform(k, 0, 0, k, -l * k, -t * k); pear(m, 0, 0); pearPicture = { c, w: c.width / k, h: c.height / k };
     }
 
     // ---------- what moves ----------
@@ -225,7 +228,7 @@
       layers: [{ name: "far", top: 440, bottom: 780, paint: paintFar }, { name: "middle", top: 140, bottom: 800, paint: paintMiddle }, { name: "near", top: 390, bottom: 912, paint: paintNear }],
       after: { far(g, t, v, orbX) { starsInside(g, t, v, orbX); dustDevil(g, t, v); }, middle(g, t, v) { hawk(g, t); tumbleweed(g, t, v); } },
       camp(g, t) { lights(g, t, [VAN.x + 60 * VAN.z, VAN.y - 63 * VAN.z], [SAGUARO - 24, 588]); guitar(g, 436, 706); pot(g, 374, 735); fire(g, t, FIRE.x, FIRE.y); },
-      front(g, t, v) { grasses(g, t, v); if (v.half >= 640) pear(g, v.ox + v.half - 118, 938); }
+      front(g, t, v) { grasses(g, t, v); if (pearPicture) g.drawImage(pearPicture.c, v.ox + v.half - 118 + PEAR[0], 938 + PEAR[1], pearPicture.w, pearPicture.h); }
     };
   }
 };
